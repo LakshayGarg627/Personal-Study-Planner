@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.routers.questions import router as questions_router
 
 from app.db import check_database_connection
 
@@ -12,7 +13,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+app.include_router(questions_router)
 
 @app.get("/api/health")
 def health_check():
