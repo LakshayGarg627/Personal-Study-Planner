@@ -15,6 +15,7 @@ app.add_middleware(
 )
 app.include_router(questions_router)
 
+
 @app.get("/api/health")
 def health_check():
     return {"status": "ok"}

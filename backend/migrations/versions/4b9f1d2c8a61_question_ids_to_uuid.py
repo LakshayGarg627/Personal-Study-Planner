@@ -4,6 +4,7 @@ Revision ID: 4b9f1d2c8a61
 Revises: e051ecbb7a5e
 Create Date: 2026-12-23
 """
+
 from alembic import op
 
 revision = "4b9f1d2c8a61"
@@ -19,9 +20,7 @@ def upgrade() -> None:
         "ALTER TABLE questions ALTER COLUMN id TYPE UUID USING gen_random_uuid()"
     )
     op.execute("DROP SEQUENCE IF EXISTS questions_id_seq")
-    op.execute(
-        "ALTER TABLE questions ALTER COLUMN id SET DEFAULT gen_random_uuid()"
-    )
+    op.execute("ALTER TABLE questions ALTER COLUMN id SET DEFAULT gen_random_uuid()")
 
 
 def downgrade() -> None:
