@@ -45,7 +45,7 @@ function App() {
       <Topbar user={user} onLogout={signOut} />
       <main className="mx-auto max-w-7xl px-6 py-8">
         <Routes>
-          <Route path="/" element={<DashboardPage />} />
+          <Route path="/" element={<DashboardPage user={user} />} />
           <Route path="/questions" element={<QuestionsPage />} />
           <Route path="/planner" element={<PlannerPage />} />
           <Route path="/planner/tasks" element={<WeeklyTasksPage />} />
