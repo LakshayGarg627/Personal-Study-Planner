@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { useSettings } from "../contexts/SettingsContext";
+import { getWeekStart } from "../utils/weekStart";
 import {
   createWeeklyTask,
   deleteWeeklyTask,
@@ -7,19 +9,16 @@ import {
   updateWeeklyTask,
 } from "../api/planner";
 
-const monday = (date) => {
-  const value = new Date(date);
-  value.setHours(0, 0, 0, 0);
-  value.setDate(value.getDate() - ((value.getDay() + 6) % 7));
-  return value;
-};
 const dateKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const inputClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
 
 export default function WeeklyTasksPage() {
-  const [week, setWeek] = useState(() => monday(new Date()));
+  const { settings } = useSettings();
+  const [week, setWeek] = useState(() =>
+    getWeekStart(new Date(), settings.week_start_day),
+  );
   const [tasks, setTasks] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({ title: "", details: "" });
@@ -40,6 +39,10 @@ export default function WeeklyTasksPage() {
   useEffect(() => {
     load();
   }, [week]);
+
+  useEffect(() => {
+    setWeek(getWeekStart(new Date(), settings.week_start_day));
+  }, [settings.week_start_day]);
 
   async function saveTask(event) {
     event.preventDefault();
@@ -96,7 +99,9 @@ export default function WeeklyTasksPage() {
         </button>
         <button
           className="rounded border px-3 py-2"
-          onClick={() => setWeek(monday(new Date()))}
+          onClick={() =>
+            setWeek(getWeekStart(new Date(), settings.week_start_day))
+          }
         >
           This week
         </button>

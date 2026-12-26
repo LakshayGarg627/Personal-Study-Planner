@@ -1,5 +1,6 @@
 from sqlalchemy import Column, DateTime, String, func, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import UUID, JSONB
+
 
 from app.db import Base
 
@@ -14,6 +15,17 @@ class User(Base):
     first_name = Column(String(100), nullable=False, default="")
     last_name = Column(String(100), nullable=False, default="")
     password_hash = Column(String(255), nullable=False)
+    week_start_day = Column(
+        String(10),
+        nullable=False,
+        server_default="monday",
+    )
+
+    review_intervals = Column(
+        JSONB,
+        nullable=False,
+        server_default=text("'[1, 3, 7, 14]'::jsonb"),
+    )
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

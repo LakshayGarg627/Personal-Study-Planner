@@ -1,14 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
+import { useSettings } from "../contexts/SettingsContext";
+import { getWeekStart } from "../utils/weekStart";
 import { getPlannerBlocks, getWeeklyTasks } from "../api/planner";
 import { getQuestions, getReviewQueue } from "../api/questions";
-
-function mondayOf(date) {
-  const monday = new Date(date);
-  monday.setHours(0, 0, 0, 0);
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  return monday;
-}
 
 function dateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -47,6 +42,7 @@ function reviewCounts(reviews) {
 }
 
 export default function DashboardPage({ user }) {
+  const { settings } = useSettings();
   const [blocks, setBlocks] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [questions, setQuestions] = useState([]);
@@ -60,7 +56,7 @@ export default function DashboardPage({ user }) {
       setLoading(true);
 
       try {
-        const weekStart = mondayOf(new Date());
+        const weekStart = getWeekStart(new Date(), settings.week_start_day);
         const weekStartDate = dateKey(weekStart);
         const plannerWeekStart = `${weekStartDate}T00:00:00Z`;
 
@@ -86,7 +82,7 @@ export default function DashboardPage({ user }) {
     }
 
     loadDashboard();
-  }, []);
+  }, [settings.week_start_day]);
 
   const todayBlocks = useMemo(() => {
     const today = dateKey(new Date());

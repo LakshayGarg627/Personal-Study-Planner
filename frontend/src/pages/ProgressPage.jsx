@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
+import { useSettings } from "../contexts/SettingsContext";
+import { getWeekStart } from "../utils/weekStart";
 import {
   Bar,
   BarChart,
@@ -32,22 +34,15 @@ const DIFFICULTY_COLORS = {
   "Not set": "#94a3b8",
 };
 
-function mondayOf(date) {
-  const monday = new Date(date);
-  monday.setHours(0, 0, 0, 0);
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  return monday;
-}
-
 function dateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-function getWeekStarts(count) {
-  const currentMonday = mondayOf(new Date());
+function getWeekStarts(count, weekStartDay) {
+  const currentWeek = getWeekStart(new Date(), weekStartDay);
 
   return Array.from({ length: count }, (_, index) => {
-    const week = new Date(currentMonday);
+    const week = new Date(currentWeek);
     week.setDate(week.getDate() - (count - index - 1) * 7);
     return week;
   });
@@ -103,6 +98,7 @@ function SummaryCard({ label, value, detail }) {
 }
 
 export default function ProgressPage() {
+  const { settings } = useSettings();
   const [rangeWeeks, setRangeWeeks] = useState(8);
   const [questions, setQuestions] = useState([]);
   const [attempts, setAttempts] = useState([]);
@@ -120,7 +116,7 @@ export default function ProgressPage() {
       setLoading(true);
 
       try {
-        const weekStarts = getWeekStarts(rangeWeeks);
+        const weekStarts = getWeekStarts(rangeWeeks, settings.week_start_day);
 
         const [questionList, reviewQueue, taskWeeks, blockWeeks] =
           await Promise.all([
@@ -173,7 +169,7 @@ export default function ProgressPage() {
     return () => {
       cancelled = true;
     };
-  }, [rangeWeeks]);
+  }, [rangeWeeks, settings.week_start_day]);
 
   const statusData = useMemo(() => {
     const counts = questions.reduce((result, question) => {
@@ -228,12 +224,17 @@ export default function ProgressPage() {
 
   const weeklyAttemptData = useMemo(
     () =>
-      getWeekStarts(rangeWeeks).map((week) => {
+      getWeekStarts(rangeWeeks, settings.week_start_day).map((week) => {
         const weekKey = dateKey(week);
 
         const weekAttempts = attempts.filter(
           (attempt) =>
-            dateKey(mondayOf(new Date(attempt.attempted_at))) === weekKey,
+            dateKey(
+              getWeekStart(
+                new Date(attempt.attempted_at),
+                settings.week_start_day,
+              ),
+            ) === weekKey,
         );
 
         return {
@@ -249,7 +250,7 @@ export default function ProgressPage() {
           ).length,
         };
       }),
-    [attempts, rangeWeeks],
+    [attempts, rangeWeeks, settings.week_start_day],
   );
 
   const taskProgressData = useMemo(

@@ -167,7 +167,7 @@ def complete_question_review(
         .count()
     )
 
-    intervals = [1, 3, 7, 14]
+    intervals = user.review_intervals or [1, 3, 7, 14]
     interval_days = intervals[min(completed_reviews, len(intervals) - 1)]
 
     question.next_review_at = now + timedelta(days=interval_days)
@@ -240,6 +240,7 @@ def skip_question_review(
     db.commit()
     db.refresh(question)
     return question
+
 
 @router.get("/{question_id}", response_model=QuestionOut)
 def get_question(

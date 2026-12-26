@@ -1,0 +1,36 @@
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+WeekStartDay = Literal[
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+]
+
+
+class UserSettingsOut(BaseModel):
+    week_start_day: WeekStartDay
+    review_intervals: list[int]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserSettingsUpdate(BaseModel):
+    week_start_day: WeekStartDay
+    review_intervals: list[int] = Field(min_length=4, max_length=4)
+
+    @field_validator("review_intervals")
+    @classmethod
+    def validate_review_intervals(cls, values: list[int]) -> list[int]:
+        if any(value < 1 or value > 365 for value in values):
+            raise ValueError("Review intervals must be between 1 and 365 days")
+
+        if values != sorted(values) or len(set(values)) != len(values):
+            raise ValueError("Review intervals must be unique and increasing")
+
+        return values

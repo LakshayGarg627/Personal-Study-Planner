@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.routers.auth import router as auth_router
 from app.routers.planner import router as planner_router
 from app.routers.questions import router as questions_router
+from app.routers.settings import router as settings_router
 
 from app.db import check_database_connection
 
@@ -18,6 +19,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(questions_router)
 app.include_router(planner_router)
+app.include_router(settings_router)
 
 
 @app.get("/api/health")

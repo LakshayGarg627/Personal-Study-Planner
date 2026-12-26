@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
+import { useSettings } from "../contexts/SettingsContext";
+import { getWeekStart } from "../utils/weekStart";
 import {
   applyPlannerTemplate,
   addBlockSubtask,
@@ -25,12 +27,6 @@ const blank = {
 const inputClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
 
-function mondayOf(date) {
-  const result = new Date(date);
-  result.setHours(0, 0, 0, 0);
-  result.setDate(result.getDate() - ((result.getDay() + 6) % 7));
-  return result;
-}
 function dateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
@@ -39,7 +35,10 @@ function asWeekStart(date) {
 }
 
 export default function PlannerPage() {
-  const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
+  const { settings } = useSettings();
+  const [weekStart, setWeekStart] = useState(() =>
+    getWeekStart(new Date(), settings.week_start_day),
+  );
   const [blocks, setBlocks] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [templateId, setTemplateId] = useState("");
@@ -75,6 +74,10 @@ export default function PlannerPage() {
   useEffect(() => {
     load();
   }, [weekStart]);
+
+  useEffect(() => {
+    setWeekStart(getWeekStart(new Date(), settings.week_start_day));
+  }, [settings.week_start_day]);
 
   function openCreate(date) {
     setEditing(null);
@@ -218,7 +221,9 @@ export default function PlannerPage() {
             ← Previous
           </button>
           <button
-            onClick={() => setWeekStart(mondayOf(new Date()))}
+            onClick={() =>
+              setWeekStart(getWeekStart(new Date(), settings.week_start_day))
+            }
             className="rounded-lg border bg-white px-3 py-2"
           >
             This week

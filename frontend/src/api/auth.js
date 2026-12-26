@@ -40,3 +40,14 @@ export function signUp(account) {
 export function getCurrentUser() {
   return request("/api/auth/me");
 }
+
+export function getUserSettings() {
+  return request("/api/settings/");
+}
+
+export function updateUserSettings(settings) {
+  return request("/api/settings/", {
+    method: "PATCH",
+    body: JSON.stringify(settings),
+  });
+}
