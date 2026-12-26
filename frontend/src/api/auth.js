@@ -1,0 +1,38 @@
+const API_BASE_URL = "http://127.0.0.1:8000";
+
+async function request(path, options = {}) {
+  const token = localStorage.getItem("access_token");
+  const headers = { "Content-Type": "application/json", ...options.headers };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  if (!response.ok) {
+    let message = `Request failed (${response.status})`;
+    try {
+      const data = await response.json();
+      message = data.detail ?? message;
+    } catch {
+      message = (await response.text()) || message;
+    }
+    throw new Error(typeof message === "string" ? message : JSON.stringify(message));
+  }
+  return response.status === 204 ? null : response.json();
+}
+
+export function signIn(email, password) {
+  return request("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function signUp(email, password) {
+  return request("/api/auth/signup", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function getCurrentUser() {
+  return request("/api/auth/me");
+}

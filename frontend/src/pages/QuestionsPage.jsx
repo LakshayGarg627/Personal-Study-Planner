@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   addAttempt,
   createQuestion,
+  bulkImportQuestions,
   deleteQuestion,
   getAttempts,
   getQuestions,
@@ -124,27 +125,22 @@ export default function QuestionsPage() {
       .trim()
       .split(/\r?\n/)
       .filter(Boolean)
-      .map((line) => line.split("\t"))
-      .filter(
-        (cells) => cells.length >= 2 && !/^topic$/i.test(cells[0].trim()),
-      );
+      .map((line) => line.split("\t").map((cell) => cell.trim()))
+      .filter((cells) => cells.length >= 2 && !/^topic$/i.test(cells[0]));
+
     if (!rows.length) {
       setError("Paste rows with Topic, Question Title, and optional Link.");
       return;
     }
+
     setBusy(true);
     try {
-      await Promise.all(
-        rows.map(([topic, title, url]) =>
-          createQuestion({
-            topic: topic.trim(),
-            title: title.trim(),
-            url: (url || "").trim() || null,
-            difficulty: importDifficulty,
-            status: "pending",
-          }),
-        ),
-      );
+      const questions = rows.map(([topic, title, url]) => ({
+        topic,
+        title,
+        url: url || null,
+      }));
+      await bulkImportQuestions(importDifficulty, questions);
       setImportOpen(false);
       setPasteRows("");
       await load();
@@ -430,6 +426,11 @@ export default function QuestionsPage() {
                               {q.status === "done" && (
                                 <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                                   Done
+                                </span>
+                              )}{" "}
+                              {q.status === "skipped" && (
+                                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">
+                                  Skipped
                                 </span>
                               )}
                             </div>
