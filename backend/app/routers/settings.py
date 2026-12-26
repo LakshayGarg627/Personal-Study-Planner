@@ -24,6 +24,9 @@ def update_settings(
 ):
     user.week_start_day = data.week_start_day
     user.review_intervals = data.review_intervals
+    user.review_reminders_enabled = data.review_reminders_enabled
+    user.planner_reminders_enabled = data.planner_reminders_enabled
+    user.planner_reminder_minutes = data.planner_reminder_minutes
 
     db.commit()
     db.refresh(user)

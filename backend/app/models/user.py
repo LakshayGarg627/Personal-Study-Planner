@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, String, func, text
+from sqlalchemy import Column, DateTime, String, func, text, Boolean, Integer
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 
 
@@ -25,6 +25,23 @@ class User(Base):
         JSONB,
         nullable=False,
         server_default=text("'[1, 3, 7, 14]'::jsonb"),
+    )
+    review_reminders_enabled = Column(
+        Boolean,
+        nullable=False,
+        server_default=text("true"),
+    )
+
+    planner_reminders_enabled = Column(
+        Boolean,
+        nullable=False,
+        server_default=text("true"),
+    )
+
+    planner_reminder_minutes = Column(
+        Integer,
+        nullable=False,
+        server_default=text("30"),
     )
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

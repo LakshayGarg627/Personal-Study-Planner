@@ -16,6 +16,9 @@ WeekStartDay = Literal[
 class UserSettingsOut(BaseModel):
     week_start_day: WeekStartDay
     review_intervals: list[int]
+    review_reminders_enabled: bool = True
+    planner_reminders_enabled: bool = True
+    planner_reminder_minutes: int = Field(default=30, ge=5, le=240)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -23,6 +26,9 @@ class UserSettingsOut(BaseModel):
 class UserSettingsUpdate(BaseModel):
     week_start_day: WeekStartDay
     review_intervals: list[int] = Field(min_length=4, max_length=4)
+    review_reminders_enabled: bool = True
+    planner_reminders_enabled: bool = True
+    planner_reminder_minutes: int = Field(default=30, ge=5, le=240)
 
     @field_validator("review_intervals")
     @classmethod

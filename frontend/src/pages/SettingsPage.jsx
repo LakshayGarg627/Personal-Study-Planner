@@ -19,12 +19,19 @@ export default function SettingsPage() {
   const { settings, setSettings, settingsLoaded } = useSettings();
   const [form, setForm] = useState(settings);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const [toast, setToast] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     setForm(settings);
   }, [settings]);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+
+    const timeoutId = window.setTimeout(() => setToast(""), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [toast]);
 
   function updateInterval(index, value) {
     const intervals = [...form.review_intervals];
@@ -36,18 +43,21 @@ export default function SettingsPage() {
   async function saveSettings(event) {
     event.preventDefault();
     setSaving(true);
-    setMessage("");
+    setToast("");
     setError("");
 
     try {
       const saved = await updateUserSettings({
         week_start_day: form.week_start_day,
         review_intervals: form.review_intervals.map(Number),
+        review_reminders_enabled: form.review_reminders_enabled,
+        planner_reminders_enabled: form.planner_reminders_enabled,
+        planner_reminder_minutes: Number(form.planner_reminder_minutes),
       });
 
       setSettings(saved);
       setForm(saved);
-      setMessage("Settings saved.");
+      setToast("Settings saved successfully.");
     } catch (err) {
       setError(err.message || "Could not save settings.");
     } finally {
@@ -65,6 +75,24 @@ export default function SettingsPage() {
 
   return (
     <section className="mx-auto max-w-3xl space-y-6">
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-5 top-5 z-[80] flex items-center gap-3 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-lg"
+        >
+          <span aria-hidden="true">✓</span>
+          <span>{toast}</span>
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setToast("")}
+            className="ml-2 cursor-pointer rounded px-1 text-white/80 hover:bg-white/10 hover:text-white"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       <header>
         <p className="text-sm font-semibold uppercase tracking-wide text-indigo-600">
           Preferences
@@ -74,12 +102,6 @@ export default function SettingsPage() {
           Choose how your planner weeks and review schedule work.
         </p>
       </header>
-
-      {message && (
-        <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-          {message}
-        </p>
-      )}
 
       {error && (
         <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>
@@ -149,6 +171,62 @@ export default function SettingsPage() {
             Enter four unique values in increasing order. For example: 1, 3, 7,
             14.
           </p>
+        </section>
+
+        <section className="space-y-4 border-t border-slate-100 pt-5">
+          <div>
+            <h2 className="text-lg font-semibold">In-app reminders</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Choose which reminders appear in the notification bell.
+            </p>
+          </div>
+
+          <label className="flex items-center gap-3 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={form.review_reminders_enabled}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  review_reminders_enabled: event.target.checked,
+                })
+              }
+            />
+            Remind me when a review is due
+          </label>
+
+          <label className="flex items-center gap-3 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={form.planner_reminders_enabled}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  planner_reminders_enabled: event.target.checked,
+                })
+              }
+            />
+            Remind me about upcoming timetable blocks
+          </label>
+
+          <label className="block text-sm font-medium">
+            Show timetable reminders this many minutes before a block
+            <input
+              type="number"
+              min="5"
+              max="240"
+              required
+              className={`${inputClass} mt-1`}
+              value={form.planner_reminder_minutes}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  planner_reminder_minutes:
+                    event.target.value === "" ? "" : Number(event.target.value),
+                })
+              }
+            />
+          </label>
         </section>
 
         <div className="flex justify-end border-t border-slate-100 pt-5">

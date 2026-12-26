@@ -4,6 +4,9 @@ import { getUserSettings } from "../api/auth";
 const defaultSettings = {
   week_start_day: "monday",
   review_intervals: [1, 3, 7, 14],
+  review_reminders_enabled: true,
+  planner_reminders_enabled: true,
+  planner_reminder_minutes: 30,
 };
 
 const SettingsContext = createContext(null);
