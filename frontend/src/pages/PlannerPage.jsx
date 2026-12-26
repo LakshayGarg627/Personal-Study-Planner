@@ -50,6 +50,8 @@ export default function PlannerPage() {
   const [busy, setBusy] = useState(false);
   const [selectedBlock, setSelectedBlock] = useState(null);
   const [subtaskTitle, setSubtaskTitle] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const days = useMemo(
     () =>
@@ -340,8 +342,9 @@ export default function PlannerPage() {
                       <option value="missed">Missed</option>
                     </select>
                     <button
-                      onClick={() => deletePlannerBlock(block.id).then(load)}
-                      className="mt-1 text-xs font-medium text-rose-700 print:hidden"
+                      type="button"
+                      onClick={() => setDeleteTarget(block)}
+                      className="mt-1 inline-flex cursor-pointer items-center rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 print:hidden"
                     >
                       Delete block
                     </button>
@@ -442,6 +445,76 @@ export default function PlannerPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/40 p-4 print:hidden"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !deleting) {
+              setDeleteTarget(null);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-block-title"
+            className="w-full max-w-md space-y-5 rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <header className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-rose-600">
+                  Delete study block
+                </p>
+                <h2 id="delete-block-title" className="mt-1 text-xl font-bold">
+                  Delete “{deleteTarget.title}”?
+                </h2>
+                <p className="mt-2 text-sm text-slate-600">
+                  This will permanently delete the block and its subtasks.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close delete confirmation"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="cursor-pointer rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </header>
+
+            <footer className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    await deletePlannerBlock(deleteTarget.id);
+                    setDeleteTarget(null);
+                    await load();
+                  } catch (err) {
+                    setError(err.message);
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+                className="cursor-pointer rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deleting ? "Deleting..." : "Delete block"}
+              </button>
+            </footer>
+          </section>
         </div>
       )}
       {selectedBlock && (

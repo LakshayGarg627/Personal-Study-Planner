@@ -25,6 +25,8 @@ export default function WeeklyTasksPage() {
   const [form, setForm] = useState({ title: "", details: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   async function load() {
     try {
@@ -156,8 +158,9 @@ export default function WeeklyTasksPage() {
                   )}
                 </div>
                 <button
-                  onClick={() => deleteWeeklyTask(task.id).then(load)}
-                  className="rounded-lg px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50"
+                  type="button"
+                  onClick={() => setDeleteTarget(task)}
+                  className="cursor-pointer rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700"
                 >
                   Delete
                 </button>
@@ -167,6 +170,76 @@ export default function WeeklyTasksPage() {
         )}
       </section>
 
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/40 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !deleting) {
+              setDeleteTarget(null);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-task-title"
+            className="w-full max-w-md space-y-5 rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <header className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-rose-600">
+                  Delete weekly task
+                </p>
+                <h2 id="delete-task-title" className="mt-1 text-xl font-bold">
+                  Delete “{deleteTarget.title}”?
+                </h2>
+                <p className="mt-2 text-sm text-slate-600">
+                  This task will be permanently removed from this week.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close delete confirmation"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="cursor-pointer rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </header>
+
+            <footer className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    await deleteWeeklyTask(deleteTarget.id);
+                    setDeleteTarget(null);
+                    await load();
+                  } catch (err) {
+                    setError(err.message);
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+                className="cursor-pointer rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deleting ? "Deleting..." : "Delete task"}
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
       {modalOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4">
           <form

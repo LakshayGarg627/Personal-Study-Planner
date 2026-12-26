@@ -69,3 +69,27 @@ export function addAttempt(id, attempt) {
   });
 }
 
+export function getReviewQueue() {
+  return request("/api/questions/reviews");
+}
+
+export function completeQuestionReview(id, notes = null) {
+  return request(`/api/questions/reviews/${encodeURIComponent(id)}/complete`, {
+    method: "POST",
+    body: JSON.stringify({ notes }),
+  });
+}
+
+export function postponeQuestionReview(id, nextReviewAt) {
+  return request(`/api/questions/reviews/${encodeURIComponent(id)}/postpone`, {
+    method: "POST",
+    body: JSON.stringify({ next_review_at: nextReviewAt }),
+  });
+}
+
+export function skipQuestionReview(id, notes = null) {
+  return request(`/api/questions/reviews/${encodeURIComponent(id)}/skip`, {
+    method: "POST",
+    body: JSON.stringify({ notes }),
+  });
+}

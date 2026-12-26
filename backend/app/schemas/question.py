@@ -112,3 +112,15 @@ class AttemptOut(BaseModel):
     duration_minutes: int | None = None
     notes: str | None = None
     model_config = ConfigDict(from_attributes=True)
+
+class ReviewComplete(BaseModel):
+    notes: str | None = None
+
+
+class ReviewPostpone(BaseModel):
+    next_review_at: datetime
+
+
+class ReviewQueueOut(BaseModel):
+    questions: list[QuestionOut]
+    completed_today: int

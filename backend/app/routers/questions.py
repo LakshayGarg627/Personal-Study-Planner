@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -16,6 +16,9 @@ from app.schemas.question import (
     QuestionCreate,
     QuestionOut,
     QuestionUpdate,
+    ReviewComplete,
+    ReviewPostpone,
+    ReviewQueueOut,
 )
 
 router = APIRouter(prefix="/api/questions", tags=["questions"])
@@ -109,6 +112,134 @@ def bulk_import_questions(
         raise
     return questions
 
+
+@router.get("/reviews", response_model=ReviewQueueOut)
+def list_scheduled_reviews(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    now = datetime.now(timezone.utc)
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+
+    questions = (
+        db.query(Question)
+        .filter(
+            Question.user_id == user.id,
+            Question.next_review_at.isnot(None),
+        )
+        .order_by(Question.next_review_at)
+        .all()
+    )
+
+    completed_today = (
+        db.query(QuestionAttempt)
+        .join(Question, Question.id == QuestionAttempt.question_id)
+        .filter(
+            Question.user_id == user.id,
+            QuestionAttempt.outcome == "reviewed",
+            QuestionAttempt.attempted_at >= today_start,
+        )
+        .count()
+    )
+
+    return {
+        "questions": questions,
+        "completed_today": completed_today,
+    }
+
+
+@router.post(
+    "/reviews/{question_id}/complete",
+    response_model=QuestionOut,
+)
+def complete_question_review(
+    question_id: UUID,
+    data: ReviewComplete,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    question = owned_question(db, user, question_id)
+    now = datetime.now(timezone.utc)
+
+    completed_reviews = (
+        db.query(QuestionAttempt)
+        .filter_by(question_id=question.id, outcome="reviewed")
+        .count()
+    )
+
+    intervals = [1, 3, 7, 14]
+    interval_days = intervals[min(completed_reviews, len(intervals) - 1)]
+
+    question.next_review_at = now + timedelta(days=interval_days)
+
+    db.add(
+        QuestionAttempt(
+            question_id=question.id,
+            attempted_at=now,
+            outcome="reviewed",
+            notes=data.notes,
+        )
+    )
+
+    db.commit()
+    db.refresh(question)
+    return question
+
+
+@router.post(
+    "/reviews/{question_id}/postpone",
+    response_model=QuestionOut,
+)
+def postpone_question_review(
+    question_id: UUID,
+    data: ReviewPostpone,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    question = owned_question(db, user, question_id)
+    now = datetime.now(timezone.utc)
+    scheduled_at = data.next_review_at
+
+    if scheduled_at.tzinfo is None:
+        scheduled_at = scheduled_at.replace(tzinfo=timezone.utc)
+
+    if scheduled_at <= now:
+        raise HTTPException(
+            status_code=422,
+            detail="The new review date must be in the future",
+        )
+
+    question.next_review_at = scheduled_at
+    db.commit()
+    db.refresh(question)
+    return question
+
+
+@router.post(
+    "/reviews/{question_id}/skip",
+    response_model=QuestionOut,
+)
+def skip_question_review(
+    question_id: UUID,
+    data: ReviewComplete,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    question = owned_question(db, user, question_id)
+    question.next_review_at = None
+
+    db.add(
+        QuestionAttempt(
+            question_id=question.id,
+            attempted_at=datetime.now(timezone.utc),
+            outcome="review skipped",
+            notes=data.notes,
+        )
+    )
+
+    db.commit()
+    db.refresh(question)
+    return question
 
 @router.get("/{question_id}", response_model=QuestionOut)
 def get_question(
