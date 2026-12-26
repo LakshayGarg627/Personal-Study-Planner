@@ -11,6 +11,8 @@ class User(Base):
         UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
     )
     email = Column(String(320), nullable=False, unique=True, index=True)
+    first_name = Column(String(100), nullable=False, default="")
+    last_name = Column(String(100), nullable=False, default="")
     password_hash = Column(String(255), nullable=False)
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

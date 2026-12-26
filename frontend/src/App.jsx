@@ -9,6 +9,7 @@ import PlannerPage from "./pages/PlannerPage";
 import ReviewsPage from "./pages/ReviewsPage";
 import ProgressPage from "./pages/ProgressPage";
 import SettingsPage from "./pages/SettingsPage";
+import AccountPage from "./pages/AccountPage";
 
 function App() {
   const [user, setUser] = useState(null);
@@ -30,12 +31,17 @@ function App() {
     setUser(null);
   }
 
-  if (checkingSession) return <div className="grid min-h-screen place-items-center text-slate-500">Loading your account...</div>;
+  if (checkingSession)
+    return (
+      <div className="grid min-h-screen place-items-center text-slate-500">
+        Loading your account...
+      </div>
+    );
   if (!user) return <AuthPage onAuthenticated={setUser} />;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Topbar userEmail={user.email} onLogout={signOut} />
+      <Topbar user={user} onLogout={signOut} />
       <main className="mx-auto max-w-7xl px-6 py-8">
         <Routes>
           <Route path="/" element={<DashboardPage />} />
@@ -44,6 +50,7 @@ function App() {
           <Route path="/reviews" element={<ReviewsPage />} />
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/account" element={<AccountPage user={user} />} />
         </Routes>
       </main>
     </div>

@@ -29,7 +29,12 @@ def signup(data: SignupRequest, db: Session = Depends(get_db)):
         )
 
     is_first_account = db.query(User).count() == 0
-    user = User(email=data.email, password_hash=hash_password(data.password))
+    user = User(
+        email=data.email,
+        first_name=data.first_name,
+        last_name=data.last_name,
+        password_hash=hash_password(data.password),
+    )
     db.add(user)
     try:
         db.flush()
