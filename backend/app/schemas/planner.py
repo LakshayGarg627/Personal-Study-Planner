@@ -1,7 +1,24 @@
 from datetime import date, datetime, time
-from uuid import UUID
 from typing import Literal
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class StudyBlockSubtaskCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+class StudyBlockSubtaskUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    is_completed: bool | None = None
+
+
+class StudyBlockSubtaskOut(BaseModel):
+    id: UUID
+    title: str
+    is_completed: bool
+    model_config = ConfigDict(from_attributes=True)
 
 
 class StudyBlockCreate(BaseModel):
@@ -11,6 +28,7 @@ class StudyBlockCreate(BaseModel):
     starts_at: datetime
     ends_at: datetime
     status: Literal["planned", "completed", "missed"] = "planned"
+    subtasks: list[StudyBlockSubtaskCreate] = Field(default_factory=list)
 
 
 class StudyBlockUpdate(BaseModel):
@@ -22,9 +40,16 @@ class StudyBlockUpdate(BaseModel):
     status: Literal["planned", "completed", "missed"] | None = None
 
 
-class StudyBlockOut(StudyBlockCreate):
+class StudyBlockOut(BaseModel):
     id: UUID
+    title: str
+    category: str | None = None
+    notes: str | None = None
+    starts_at: datetime
+    ends_at: datetime
+    status: str
     created_at: datetime
+    subtasks: list[StudyBlockSubtaskOut] = Field(default_factory=list)
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -56,3 +81,26 @@ class ApplyTemplateRequest(BaseModel):
 class CopyWeekRequest(BaseModel):
     source_week: date
     target_week: date
+
+
+class PlannerTaskCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    details: str | None = None
+    week_start: date
+
+
+class PlannerTaskUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    details: str | None = None
+    week_start: date | None = None
+    is_completed: bool | None = None
+
+
+class PlannerTaskOut(BaseModel):
+    id: UUID
+    title: str
+    details: str | None = None
+    week_start: date
+    is_completed: bool
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)

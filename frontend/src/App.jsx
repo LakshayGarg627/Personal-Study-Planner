@@ -6,6 +6,7 @@ import AuthPage from "./pages/AuthPage";
 import DashboardPage from "./pages/DashboardPage";
 import QuestionsPage from "./pages/QuestionsPage";
 import PlannerPage from "./pages/PlannerPage";
+import WeeklyTasksPage from "./pages/WeeklyTasksPage";
 import ReviewsPage from "./pages/ReviewsPage";
 import ProgressPage from "./pages/ProgressPage";
 import SettingsPage from "./pages/SettingsPage";
@@ -47,6 +48,7 @@ function App() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/questions" element={<QuestionsPage />} />
           <Route path="/planner" element={<PlannerPage />} />
+          <Route path="/planner/tasks" element={<WeeklyTasksPage />} />
           <Route path="/reviews" element={<ReviewsPage />} />
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/settings" element={<SettingsPage />} />

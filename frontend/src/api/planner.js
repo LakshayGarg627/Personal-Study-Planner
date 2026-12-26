@@ -57,3 +57,40 @@ export function copyPlannerWeek(sourceWeek, targetWeek) {
     body: JSON.stringify({ source_week: sourceWeek, target_week: targetWeek }),
   });
 }
+export function getWeeklyTasks(weekStart) {
+  return request(
+    `/api/planner/tasks?week_start=${encodeURIComponent(weekStart)}`,
+  );
+}
+export function createWeeklyTask(task) {
+  return request("/api/planner/tasks", {
+    method: "POST",
+    body: JSON.stringify(task),
+  });
+}
+export function updateWeeklyTask(id, changes) {
+  return request(`/api/planner/tasks/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  });
+}
+export function deleteWeeklyTask(id) {
+  return request(`/api/planner/tasks/${id}`, { method: "DELETE" });
+}
+export function addBlockSubtask(blockId, title) {
+  return request(`/api/planner/blocks/${blockId}/subtasks`, {
+    method: "POST",
+    body: JSON.stringify({ title }),
+  });
+}
+export function updateBlockSubtask(blockId, subtaskId, changes) {
+  return request(`/api/planner/blocks/${blockId}/subtasks/${subtaskId}`, {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  });
+}
+export function deleteBlockSubtask(blockId, subtaskId) {
+  return request(`/api/planner/blocks/${blockId}/subtasks/${subtaskId}`, {
+    method: "DELETE",
+  });
+}

@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
 import {
   applyPlannerTemplate,
+  addBlockSubtask,
   copyPlannerWeek,
   createPlannerBlock,
   createPlannerTemplate,
+  deleteBlockSubtask,
   deletePlannerBlock,
   getPlannerBlocks,
   getPlannerTemplates,
   updatePlannerBlock,
+  updateBlockSubtask,
 } from "../api/planner";
 
 const blank = {
@@ -44,6 +48,8 @@ export default function PlannerPage() {
   const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selectedBlock, setSelectedBlock] = useState(null);
+  const [subtaskTitle, setSubtaskTitle] = useState("");
 
   const days = useMemo(
     () =>
@@ -112,6 +118,45 @@ export default function PlannerPage() {
     await updatePlannerBlock(block.id, { status });
     await load();
   }
+  async function addSubtask(blockId) {
+    const title = subtaskTitle.trim();
+    if (!title) return;
+    try {
+      const updated = await addBlockSubtask(blockId, title);
+      setBlocks((current) =>
+        current.map((block) => (block.id === blockId ? updated : block)),
+      );
+      setSelectedBlock(updated);
+      setSelectedBlock(updated);
+      setSubtaskTitle("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+  async function toggleSubtask(block, subtask, isCompleted) {
+    try {
+      const updated = await updateBlockSubtask(block.id, subtask.id, {
+        is_completed: isCompleted,
+      });
+      setBlocks((current) =>
+        current.map((item) => (item.id === block.id ? updated : item)),
+      );
+      setSelectedBlock(updated);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+  async function removeSubtask(blockId, subtaskId) {
+    try {
+      const updated = await deleteBlockSubtask(blockId, subtaskId);
+      setBlocks((current) =>
+        current.map((block) => (block.id === blockId ? updated : block)),
+      );
+      setSelectedBlock(updated);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
   async function saveTemplate() {
     if (!blocks.length)
       return setError("Add some time blocks before saving a template.");
@@ -156,6 +201,12 @@ export default function PlannerPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
+          <Link
+            to="/planner/tasks"
+            className="rounded-lg bg-indigo-600 px-3 py-2 font-semibold text-white"
+          >
+            Weekly tasks
+          </Link>
           <button
             onClick={() =>
               setWeekStart((date) => new Date(date.getTime() - 7 * 86400000))
@@ -267,8 +318,11 @@ export default function PlannerPage() {
                       })}
                     </p>
                     <button
-                      onClick={() => openEdit(block)}
-                      className="mt-1 text-left text-sm font-semibold"
+                      onClick={() => {
+                        setSelectedBlock(block);
+                        setSubtaskTitle("");
+                      }}
+                      className="mt-1 cursor-pointer text-left text-sm font-semibold hover:text-indigo-700"
                     >
                       {block.title}
                     </button>
@@ -388,6 +442,139 @@ export default function PlannerPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {selectedBlock && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelectedBlock(null);
+          }}
+        >
+          <section className="max-h-[90vh] w-full max-w-lg space-y-5 overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+            <header className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-indigo-600">
+                  Study block
+                </p>
+                <h2 className="mt-1 text-xl font-bold">
+                  {selectedBlock.title}
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {new Date(selectedBlock.starts_at).toLocaleString([], {
+                    weekday: "long",
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close study block details"
+                onClick={() => setSelectedBlock(null)}
+                className="cursor-pointer rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100"
+              >
+                ✕
+              </button>
+            </header>
+            {selectedBlock.notes && (
+              <p className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
+                {selectedBlock.notes}
+              </p>
+            )}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold">Subtasks</h3>
+                <span className="text-sm text-slate-500">
+                  {
+                    (selectedBlock.subtasks || []).filter(
+                      (item) => item.is_completed,
+                    ).length
+                  }
+                  /{(selectedBlock.subtasks || []).length} completed
+                </span>
+              </div>
+              {(selectedBlock.subtasks || []).length === 0 ? (
+                <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">
+                  No subtasks yet. Add one below.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {selectedBlock.subtasks.map((subtask) => (
+                    <li
+                      key={subtask.id}
+                      className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={subtask.is_completed}
+                        aria-label={`Complete subtask ${subtask.title}`}
+                        onChange={(event) =>
+                          toggleSubtask(
+                            selectedBlock,
+                            subtask,
+                            event.target.checked,
+                          )
+                        }
+                        className="cursor-pointer"
+                      />
+                      <span
+                        className={`min-w-0 flex-1 text-sm ${subtask.is_completed ? "text-slate-400 line-through" : "text-slate-700"}`}
+                      >
+                        {subtask.title}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Delete subtask ${subtask.title}`}
+                        onClick={() =>
+                          removeSubtask(selectedBlock.id, subtask.id)
+                        }
+                        className="cursor-pointer px-1 text-sm text-rose-600"
+                      >
+                        Delete
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  addSubtask(selectedBlock.id);
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  value={subtaskTitle}
+                  onChange={(event) => setSubtaskTitle(event.target.value)}
+                  placeholder="Subtask title"
+                  aria-label="Subtask title"
+                  className={inputClass}
+                />
+                <button
+                  disabled={!subtaskTitle.trim()}
+                  className="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Add
+                </button>
+              </form>
+            </div>
+            <footer className="flex justify-end border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  const block = selectedBlock;
+                  setSelectedBlock(null);
+                  openEdit(block);
+                }}
+                className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50"
+              >
+                Edit study block
+              </button>
+            </footer>
+          </section>
         </div>
       )}
     </div>

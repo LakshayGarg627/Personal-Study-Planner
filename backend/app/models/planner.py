@@ -1,4 +1,5 @@
 from sqlalchemy import (
+    Boolean,
     Column,
     DateTime,
     ForeignKey,
@@ -10,6 +11,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import relationship
 
 from app.db import Base
 
@@ -35,6 +37,32 @@ class StudyBlock(Base):
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    subtasks = relationship(
+        "StudyBlockSubtask",
+        back_populates="block",
+        cascade="all, delete-orphan",
+        order_by="StudyBlockSubtask.created_at",
+    )
+
+
+class StudyBlockSubtask(Base):
+    __tablename__ = "study_block_subtasks"
+
+    id = Column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    block_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("study_blocks.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    title = Column(String(200), nullable=False)
+    is_completed = Column(Boolean, nullable=False, server_default="false")
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    block = relationship("StudyBlock", back_populates="subtasks")
 
 
 class PlannerTemplate(Base):
