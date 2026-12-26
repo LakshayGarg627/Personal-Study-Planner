@@ -51,3 +51,42 @@ export function updateUserSettings(settings) {
     body: JSON.stringify(settings),
   });
 }
+
+async function downloadFile(path, fallbackFilename) {
+  const token = localStorage.getItem("access_token");
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(message || `Download failed (${response.status})`);
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") || "";
+  const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+  const filename = filenameMatch?.[1] || fallbackFilename;
+
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  URL.revokeObjectURL(objectUrl);
+}
+
+export function downloadStudyPlannerBackup() {
+  return downloadFile("/api/settings/export.json", "study-planner-backup.json");
+}
+
+export function downloadQuestionsExcel() {
+  return downloadFile(
+    "/api/settings/export/questions.xlsx",
+    "study-planner-questions.xlsx",
+  );
+}

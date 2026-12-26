@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
-import { updateUserSettings } from "../api/auth";
 import { useSettings } from "../contexts/SettingsContext";
+import {
+  downloadQuestionsExcel,
+  downloadStudyPlannerBackup,
+  updateUserSettings,
+} from "../api/auth";
 
 const weekDays = [
   ["monday", "Monday"],
@@ -21,6 +25,7 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState("");
 
   useEffect(() => {
     setForm(settings);
@@ -62,6 +67,24 @@ export default function SettingsPage() {
       setError(err.message || "Could not save settings.");
     } finally {
       setSaving(false);
+    }
+  }
+  async function handleExport(kind) {
+    setExporting(kind);
+    setError("");
+
+    try {
+      if (kind === "backup") {
+        await downloadStudyPlannerBackup();
+        setToast("JSON backup downloaded.");
+      } else {
+        await downloadQuestionsExcel();
+        setToast("Excel workbook downloaded.");
+      }
+    } catch (err) {
+      setError(err.message || "Could not export your data.");
+    } finally {
+      setExporting("");
     }
   }
 
@@ -238,6 +261,39 @@ export default function SettingsPage() {
           </button>
         </div>
       </form>
+      <section className="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+        <div>
+          <h2 className="text-lg font-semibold">Export your data</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Download a complete JSON backup or a formatted Excel workbook of
+            your DSA questions.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={Boolean(exporting)}
+            onClick={() => handleExport("backup")}
+            className="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {exporting === "backup"
+              ? "Preparing backup..."
+              : "Download JSON backup"}
+          </button>
+
+          <button
+            type="button"
+            disabled={Boolean(exporting)}
+            onClick={() => handleExport("questions")}
+            className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {exporting === "questions"
+              ? "Preparing Excel workbook..."
+              : "Download questions Excel file"}
+          </button>
+        </div>
+      </section>
     </section>
   );
 }
