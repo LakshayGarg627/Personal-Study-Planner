@@ -35,6 +35,7 @@ def update_settings(
     user: User = Depends(get_current_user),
 ):
     user.week_start_day = data.week_start_day
+    user.theme = data.theme
     user.review_intervals = data.review_intervals
     user.review_reminders_enabled = data.review_reminders_enabled
     user.planner_reminders_enabled = data.planner_reminders_enabled
@@ -102,6 +103,7 @@ def export_backup(
         },
         "settings": {
             "week_start_day": user.week_start_day,
+            "theme": user.theme,
             "review_intervals": user.review_intervals,
             "review_reminders_enabled": user.review_reminders_enabled,
             "planner_reminders_enabled": user.planner_reminders_enabled,

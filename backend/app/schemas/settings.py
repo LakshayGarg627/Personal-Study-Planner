@@ -11,10 +11,12 @@ WeekStartDay = Literal[
     "saturday",
     "sunday",
 ]
+Theme = Literal["light", "dark"]
 
 
 class UserSettingsOut(BaseModel):
     week_start_day: WeekStartDay
+    theme: Theme = "light"
     review_intervals: list[int]
     review_reminders_enabled: bool = True
     planner_reminders_enabled: bool = True
@@ -25,6 +27,7 @@ class UserSettingsOut(BaseModel):
 
 class UserSettingsUpdate(BaseModel):
     week_start_day: WeekStartDay
+    theme: Theme = "light"
     review_intervals: list[int] = Field(min_length=4, max_length=4)
     review_reminders_enabled: bool = True
     planner_reminders_enabled: bool = True

@@ -54,6 +54,7 @@ export default function SettingsPage() {
     try {
       const saved = await updateUserSettings({
         week_start_day: form.week_start_day,
+        theme: form.theme,
         review_intervals: form.review_intervals.map(Number),
         review_reminders_enabled: form.review_reminders_enabled,
         planner_reminders_enabled: form.planner_reminders_enabled,
@@ -156,6 +157,29 @@ export default function SettingsPage() {
                   {label}
                 </option>
               ))}
+            </select>
+          </label>
+        </section>
+
+        <section className="space-y-3 border-t border-slate-100 pt-5">
+          <div>
+            <h2 className="text-lg font-semibold">Appearance</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Choose the color theme used across your study planner.
+            </p>
+          </div>
+
+          <label className="block text-sm font-medium">
+            Color theme
+            <select
+              className={`${inputClass} mt-1`}
+              value={form.theme || "light"}
+              onChange={(event) =>
+                setForm({ ...form, theme: event.target.value })
+              }
+            >
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
             </select>
           </label>
         </section>

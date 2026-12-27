@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { getUserSettings } from "../api/auth";
+import { getUserSettings, updateUserSettings } from "../api/auth";
 
 const defaultSettings = {
   week_start_day: "monday",
+  theme: "light",
   review_intervals: [1, 3, 7, 14],
   review_reminders_enabled: true,
   planner_reminders_enabled: true,
@@ -24,8 +25,20 @@ export function SettingsProvider({ children }) {
       .finally(() => setSettingsLoaded(true));
   }, []);
 
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", settings.theme === "dark");
+  }, [settings.theme]);
+
+  async function saveTheme(theme) {
+    const updated = await updateUserSettings({ ...settings, theme });
+    setSettings(updated);
+    return updated;
+  }
+
   return (
-    <SettingsContext.Provider value={{ settings, setSettings, settingsLoaded }}>
+    <SettingsContext.Provider
+      value={{ settings, setSettings, settingsLoaded, saveTheme }}
+    >
       {children}
     </SettingsContext.Provider>
   );

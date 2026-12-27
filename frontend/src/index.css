@@ -1,5 +1,133 @@
 @import "tailwindcss";
 
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #0b1220;
+  color: #e2e8f0;
+}
+
+html.dark .bg-white {
+  background-color: #111827;
+}
+
+html.dark nav[aria-label="Main navigation"] a.bg-slate-900 {
+  background-color: #4f46e5;
+  color: #ffffff;
+}
+
+html.dark .bg-slate-50 {
+  background-color: #0b1220;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #1e293b;
+}
+
+html.dark .hover\:bg-slate-50:hover {
+  background-color: #1e293b;
+}
+
+html.dark .hover\:bg-slate-100:hover {
+  background-color: #334155;
+}
+
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f8fafc;
+}
+
+html.dark .text-slate-700 {
+  color: #e2e8f0;
+}
+
+html.dark .text-slate-600 {
+  color: #cbd5e1;
+}
+
+html.dark .text-slate-500 {
+  color: #94a3b8;
+}
+
+html.dark .text-slate-400 {
+  color: #a8b4c6;
+}
+
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300 {
+  border-color: #334155;
+}
+
+html.dark .ring-slate-200 {
+  --tw-ring-color: #334155;
+}
+
+html.dark .divide-slate-100 > :not(:last-child),
+html.dark .divide-slate-200 > :not(:last-child) {
+  border-color: #334155;
+}
+
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-100 {
+  background-color: #312e81;
+}
+
+html.dark .text-indigo-700,
+html.dark .text-indigo-600 {
+  color: #c7d2fe;
+}
+
+html.dark .bg-emerald-50 {
+  background-color: #064e3b;
+}
+
+html.dark .bg-emerald-100 {
+  background-color: #064e3b;
+}
+
+html.dark .text-emerald-800,
+html.dark .text-emerald-700 {
+  color: #a7f3d0;
+}
+
+html.dark .bg-red-50,
+html.dark .bg-rose-50,
+html.dark .bg-rose-100 {
+  background-color: #4c0519;
+}
+
+html.dark .text-red-700,
+html.dark .text-rose-700 {
+  color: #fda4af;
+}
+
+html.dark .bg-amber-50 {
+  background-color: #451a03;
+}
+
+html.dark .text-amber-800 {
+  color: #fde68a;
+}
+
+html.dark .bg-white.text-indigo-950 {
+  background-color: #6366f1;
+  color: #ffffff;
+}
+
+html.dark .bg-white.text-indigo-950:hover {
+  background-color: #818cf8;
+  color: #ffffff;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color-scheme: dark;
+}
+
 button:not(:disabled),
 a[href],
 select:not(:disabled),

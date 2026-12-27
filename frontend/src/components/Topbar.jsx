@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router";
 import NotificationBell from "./NotificationBell";
+import { useSettings } from "../contexts/SettingsContext";
 
 const tabs = [
   { label: "Dashboard", to: "/" },
@@ -12,9 +13,24 @@ const tabs = [
 
 export default function Topbar({ user, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [themeSaving, setThemeSaving] = useState(false);
+  const { settings, settingsLoaded, saveTheme } = useSettings();
   const menuRef = useRef(null);
   const location = useLocation();
   const fullName = `${user.first_name} ${user.last_name}`.trim();
+
+  async function toggleTheme() {
+    if (!settingsLoaded || themeSaving) return;
+
+    setThemeSaving(true);
+    try {
+      await saveTheme(settings.theme === "dark" ? "light" : "dark");
+    } catch (error) {
+      console.error("Could not save theme preference:", error);
+    } finally {
+      setThemeSaving(false);
+    }
+  }
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -70,6 +86,39 @@ export default function Topbar({ user, onLogout }) {
         </nav>
         <div className="flex items-center gap-2">
           <NotificationBell user={user} />
+          <button
+            type="button"
+            onClick={toggleTheme}
+            disabled={!settingsLoaded || themeSaving}
+            aria-label={`Switch to ${settings.theme === "dark" ? "light" : "dark"} mode`}
+            title={`Switch to ${settings.theme === "dark" ? "light" : "dark"} mode`}
+            className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:cursor-wait disabled:opacity-60"
+          >
+            {settings.theme === "dark" ? (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-5 w-5"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+              </svg>
+            ) : (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-5 w-5"
+                aria-hidden="true"
+              >
+                <path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.5 8.5 0 1 0 20.2 15.2Z" />
+              </svg>
+            )}
+          </button>
           <div ref={menuRef} className="relative">
             <button
               aria-label="Open user menu"

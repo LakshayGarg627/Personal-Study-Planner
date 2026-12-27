@@ -43,6 +43,11 @@ class User(Base):
         nullable=False,
         server_default=text("30"),
     )
+    theme = Column(
+        String(5),
+        nullable=False,
+        server_default="light",
+    )
     auth_version = Column(
         Integer,
         nullable=False,
