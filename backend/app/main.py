@@ -4,14 +4,15 @@ from app.routers.auth import router as auth_router
 from app.routers.planner import router as planner_router
 from app.routers.questions import router as questions_router
 from app.routers.settings import router as settings_router
+import os
 
 from app.db import check_database_connection
 
 app = FastAPI(title="Personal Study Planner API")
-
+frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[frontend_url, "http://localhost:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
