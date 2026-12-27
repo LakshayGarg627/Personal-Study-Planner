@@ -54,7 +54,16 @@ function App() {
             <Route path="/reviews" element={<ReviewsPage />} />
             <Route path="/progress" element={<ProgressPage />} />
             <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/account" element={<AccountPage user={user} />} />
+            <Route
+              path="/account"
+              element={
+                <AccountPage
+                  user={user}
+                  onAuthenticated={setUser}
+                  onLogout={signOut}
+                />
+              }
+            />{" "}
           </Routes>
         </main>
       </div>

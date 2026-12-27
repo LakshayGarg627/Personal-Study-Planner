@@ -43,6 +43,11 @@ class User(Base):
         nullable=False,
         server_default=text("30"),
     )
+    auth_version = Column(
+        Integer,
+        nullable=False,
+        server_default=text("0"),
+    )
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

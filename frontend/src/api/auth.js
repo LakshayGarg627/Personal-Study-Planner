@@ -90,3 +90,21 @@ export function downloadQuestionsExcel() {
     "study-planner-questions.xlsx",
   );
 }
+
+export function changePassword(currentPassword, newPassword, confirmPassword) {
+  return request("/api/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+      confirm_password: confirmPassword,
+    }),
+  });
+}
+
+export function deleteAccount(password) {
+  return request("/api/auth/me", {
+    method: "DELETE",
+    body: JSON.stringify({ password }),
+  });
+}

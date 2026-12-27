@@ -29,9 +29,14 @@ def verify_password(password: str, hashed: str) -> bool:
     return password_hash.verify(password, hashed)
 
 
-def create_access_token(user_id: UUID) -> str:
+def create_access_token(user_id: UUID, auth_version: int = 0) -> str:
     now = datetime.now(timezone.utc)
-    payload = {"sub": str(user_id), "iat": now, "exp": now + TOKEN_LIFETIME}
+    payload = {
+        "sub": str(user_id),
+        "ver": auth_version,
+        "iat": now,
+        "exp": now + TOKEN_LIFETIME,
+    }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
@@ -51,9 +56,11 @@ def get_current_user(
             credentials.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM]
         )
         user_id = UUID(payload["sub"])
+        
     except (jwt.InvalidTokenError, ValueError, KeyError):
         raise unauthorized
+    token_version = payload.get("ver", 0)
     user = db.get(User, user_id)
-    if user is None:
+    if user is None or token_version != user.auth_version:
         raise unauthorized
     return user

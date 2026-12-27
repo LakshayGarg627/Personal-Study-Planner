@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -12,13 +12,22 @@ from app.auth import (
 from app.db import get_db
 from app.models.question import Question
 from app.models.user import User
-from app.schemas.auth import LoginRequest, SignupRequest, TokenOut, UserOut
-
+from app.schemas.auth import (
+    AccountDeleteRequest,
+    LoginRequest,
+    PasswordChangeRequest,
+    SignupRequest,
+    TokenOut,
+    UserOut,
+)
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
 
 
 def token_response(user: User) -> TokenOut:
-    return TokenOut(access_token=create_access_token(user.id), user=user)
+    return TokenOut(
+        access_token=create_access_token(user.id, user.auth_version),
+        user=user,
+    )
 
 
 @router.post("/signup", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
@@ -65,3 +74,43 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserOut)
 def current_user(user: User = Depends(get_current_user)):
     return user
+
+
+@router.post("/change-password", response_model=TokenOut)
+def change_password(
+    data: PasswordChangeRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    if not verify_password(data.current_password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect",
+        )
+
+    user.password_hash = hash_password(data.new_password)
+    user.auth_version += 1
+
+    db.commit()
+    db.refresh(user)
+
+    # Return a token with the new version.
+    return token_response(user)
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(
+    data: AccountDeleteRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    if not verify_password(data.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password is incorrect",
+        )
+
+    db.delete(user)
+    db.commit()
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
