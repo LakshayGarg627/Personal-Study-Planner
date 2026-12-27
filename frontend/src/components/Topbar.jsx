@@ -60,15 +60,15 @@ export default function Topbar({ user, onLogout }) {
 
   return (
     <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-4">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-4 sm:flex-nowrap sm:justify-between sm:px-6">
         <NavLink
           to="/"
-          className="text-lg font-bold tracking-tight text-slate-900"
+          className="order-1 shrink-0 text-lg font-bold tracking-tight text-slate-900"
         >
           Study Planner
         </NavLink>
         <nav
-          className="flex gap-1 overflow-x-auto"
+          className="order-3 -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 sm:order-2 sm:mx-0 sm:w-auto sm:px-0"
           aria-label="Main navigation"
         >
           {tabs.map((tab) => (
@@ -84,7 +84,7 @@ export default function Topbar({ user, onLogout }) {
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="order-2 ml-auto flex shrink-0 items-center gap-2 sm:order-3 sm:ml-0">
           <NotificationBell user={user} />
           <button
             type="button"
@@ -139,7 +139,7 @@ export default function Topbar({ user, onLogout }) {
               </svg>
             </button>
             {menuOpen && (
-              <div className="absolute right-0 top-12 z-50 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+              <div className="absolute right-0 top-12 z-50 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
                 <div className="border-b border-slate-100 px-3 py-3">
                   <p className="font-semibold text-slate-900">{fullName}</p>
                   <p className="mt-1 truncate text-xs text-slate-500">
