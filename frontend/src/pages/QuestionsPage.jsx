@@ -20,8 +20,22 @@ const blank = {
   next_review_at: "",
 };
 const statuses = ["pending", "done", "to review", "skipped"];
+const difficultyOrder = { easy: 0, medium: 1, hard: 2 };
 const inputClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
+
+function sortQuestionsByDifficulty(items) {
+  return [...items].sort((first, second) => {
+    const firstRank = difficultyOrder[first.difficulty?.toLowerCase()] ?? 3;
+    const secondRank = difficultyOrder[second.difficulty?.toLowerCase()] ?? 3;
+
+    if (firstRank !== secondRank) {
+      return firstRank - secondRank;
+    }
+
+    return new Date(first.created_at) - new Date(second.created_at);
+  });
+}
 
 export default function QuestionsPage() {
   const [questions, setQuestions] = useState([]);
@@ -390,7 +404,7 @@ export default function QuestionsPage() {
                       </td>
                     </tr>
                     {expandedTopics[topic] !== false &&
-                      items.map((q) => (
+                      sortQuestionsByDifficulty(items).map((q) => (
                         <tr
                           key={q.id}
                           className="border-t border-slate-100 hover:bg-slate-50"
