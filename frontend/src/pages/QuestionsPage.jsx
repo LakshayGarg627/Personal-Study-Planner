@@ -6,6 +6,8 @@ import {
   deleteQuestion,
   getAttempts,
   getQuestions,
+  getTopicGuides,
+  saveTopicGuide as saveTopicGuideRequest,
   updateQuestion,
 } from "../api/questions";
 
@@ -67,6 +69,14 @@ export default function QuestionsPage() {
   });
   const [detail, setDetail] = useState(null);
   const [notesQuestion, setNotesQuestion] = useState(null);
+  const [topicGuides, setTopicGuides] = useState({});
+  const [topicGuideModal, setTopicGuideModal] = useState(null);
+  const [topicGuideForm, setTopicGuideForm] = useState({
+    how_to_spot: "",
+    key_idea: "",
+  });
+  const [topicGuideSaving, setTopicGuideSaving] = useState(false);
+  const [topicGuideError, setTopicGuideError] = useState("");
   const [attempts, setAttempts] = useState([]);
   const [attemptForm, setAttemptForm] = useState({
     outcome: "solved",
@@ -91,6 +101,27 @@ export default function QuestionsPage() {
     filters.difficulty,
     filters.status_filter,
   ]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    getTopicGuides()
+      .then((guides) => {
+        if (!cancelled) {
+          setTopicGuides(
+            Object.fromEntries(guides.map((guide) => [guide.topic, guide])),
+          );
+        }
+      })
+      .catch((requestError) => {
+        if (!cancelled) setError(requestError.message);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const topics = useMemo(
     () => [...new Set(questions.map((q) => q.topic).filter(Boolean))].sort(),
     [questions],
@@ -118,6 +149,48 @@ export default function QuestionsPage() {
     });
     setModal(true);
   }
+
+  function openTopicGuideEditor(topic) {
+    const guide = topicGuides[topic];
+
+    setTopicGuideForm({
+      how_to_spot: guide?.how_to_spot ?? "",
+      key_idea: guide?.key_idea ?? "",
+    });
+    setTopicGuideError("");
+    setTopicGuideModal({ mode: "edit", topic });
+  }
+
+  function openTopicGuideInfo(topic) {
+    setTopicGuideError("");
+    setTopicGuideModal({ mode: "view", topic });
+  }
+
+  async function saveTopicGuide(event) {
+    event.preventDefault();
+    if (!topicGuideModal) return;
+
+    setTopicGuideSaving(true);
+    setTopicGuideError("");
+
+    try {
+      const guide = await saveTopicGuideRequest({
+        topic: topicGuideModal.topic,
+        ...topicGuideForm,
+      });
+
+      setTopicGuides((current) => ({
+        ...current,
+        [guide.topic]: guide,
+      }));
+      setTopicGuideModal(null);
+    } catch (requestError) {
+      setTopicGuideError(requestError.message);
+    } finally {
+      setTopicGuideSaving(false);
+    }
+  }
+
   async function save(e) {
     e.preventDefault();
     setBusy(true);
@@ -392,20 +465,64 @@ export default function QuestionsPage() {
                   <Fragment key={topic}>
                     <tr className="bg-slate-50">
                       <td colSpan="6" className="px-4 py-2">
-                        <button
-                          className="font-semibold text-slate-800"
-                          onClick={() =>
-                            setExpandedTopics((current) => ({
-                              ...current,
-                              [topic]: current[topic] === false,
-                            }))
-                          }
-                        >
-                          {expandedTopics[topic] === false ? "▸" : "▾"} {topic}{" "}
-                          <span className="ml-2 text-xs text-slate-500">
-                            {items.length} questions
-                          </span>
-                        </button>
+                        <div className="flex items-center justify-between gap-3">
+                          <button
+                            className="min-w-0 text-left font-semibold text-slate-800"
+                            onClick={() =>
+                              setExpandedTopics((current) => ({
+                                ...current,
+                                [topic]: current[topic] === false,
+                              }))
+                            }
+                          >
+                            {expandedTopics[topic] === false ? "▸" : "▾"} {topic}{" "}
+                            <span className="ml-2 text-xs text-slate-500">
+                              {items.length} questions
+                            </span>
+                          </button>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {(topicGuides[topic]?.how_to_spot?.trim() ||
+                              topicGuides[topic]?.key_idea?.trim()) && (
+                              <button
+                                type="button"
+                                aria-label={`View guidance for ${topic}`}
+                                title={`View guidance for ${topic}`}
+                                onClick={() => openTopicGuideInfo(topic)}
+                                className="grid h-9 w-9 place-items-center rounded-lg text-indigo-600 hover:bg-indigo-50 hover:text-indigo-800"
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="1.8"
+                                  className="h-5 w-5"
+                                  aria-hidden="true"
+                                >
+                                  <circle cx="12" cy="12" r="9" />
+                                  <path d="M12 11v5m0-8h.01" />
+                                </svg>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              aria-label={`Edit guidance for ${topic}`}
+                              title={`Edit guidance for ${topic}`}
+                              onClick={() => openTopicGuideEditor(topic)}
+                              className="grid h-9 w-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                className="h-5 w-5"
+                                aria-hidden="true"
+                              >
+                                <path d="m14 5 5 5M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
                       </td>
                     </tr>
                     {expandedTopics[topic] !== false &&
@@ -970,6 +1087,124 @@ export default function QuestionsPage() {
                 Close
               </button>
             </div>
+          </section>
+        </div>
+      )}
+      {topicGuideModal && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4"
+          onMouseDown={(event) =>
+            event.target === event.currentTarget && setTopicGuideModal(null)
+          }
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="topic-guide-title"
+            className="max-h-[90vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="topic-guide-title" className="text-xl font-bold">
+                  {topicGuideModal.mode === "edit"
+                    ? "Edit topic guide"
+                    : "Topic guide"}
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {topicGuideModal.topic}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close topic guide"
+                onClick={() => setTopicGuideModal(null)}
+                className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              >
+                ✕
+              </button>
+            </div>
+
+            {topicGuideModal.mode === "edit" ? (
+              <form onSubmit={saveTopicGuide} className="space-y-4">
+                <label className="block text-sm font-semibold text-slate-700">
+                  How to spot this topic
+                  <textarea
+                    rows="4"
+                    className={`${inputClass} mt-1`}
+                    value={topicGuideForm.how_to_spot}
+                    onChange={(event) =>
+                      setTopicGuideForm((current) => ({
+                        ...current,
+                        how_to_spot: event.target.value,
+                      }))
+                    }
+                    placeholder="Describe clues that help identify this topic..."
+                  />
+                </label>
+                <label className="block text-sm font-semibold text-slate-700">
+                  Key Idea
+                  <textarea
+                    rows="4"
+                    className={`${inputClass} mt-1`}
+                    value={topicGuideForm.key_idea}
+                    onChange={(event) =>
+                      setTopicGuideForm((current) => ({
+                        ...current,
+                        key_idea: event.target.value,
+                      }))
+                    }
+                    placeholder="Write the main idea or pattern..."
+                  />
+                </label>
+                {topicGuideError && (
+                  <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                    {topicGuideError}
+                  </p>
+                )}
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTopicGuideModal(null)}
+                    className="rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={topicGuideSaving}
+                    className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {topicGuideSaving ? "Saving..." : "Save guide"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="space-y-3">
+                <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <h3 className="font-semibold">How to spot this topic</h3>
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+                    {topicGuides[topicGuideModal.topic]?.how_to_spot?.trim() ||
+                      "No details added yet."}
+                  </p>
+                </section>
+                <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <h3 className="font-semibold">Key Idea</h3>
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+                    {topicGuides[topicGuideModal.topic]?.key_idea?.trim() ||
+                      "No details added yet."}
+                  </p>
+                </section>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setTopicGuideModal(null)}
+                    className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
         </div>
       )}

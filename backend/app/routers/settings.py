@@ -17,6 +17,7 @@ from app.schemas.settings import UserSettingsOut, UserSettingsUpdate
 from app.models.planner import PlannerTemplate, StudyBlock, TemplateBlock
 from app.models.planner_task import PlannerTask
 from app.models.question import Question
+from app.models.topic_guide import TopicGuide
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -81,6 +82,12 @@ def export_backup(
         .order_by(PlannerTemplate.name)
         .all()
     )
+    topic_guides = (
+        db.query(TopicGuide)
+        .filter(TopicGuide.user_id == user.id)
+        .order_by(TopicGuide.topic)
+        .all()
+    )
 
     template_ids = [template.id for template in templates]
     template_blocks = (
@@ -109,6 +116,14 @@ def export_backup(
             "planner_reminders_enabled": user.planner_reminders_enabled,
             "planner_reminder_minutes": user.planner_reminder_minutes,
         },
+        "topic_guides": [
+            {
+                "topic": guide.topic,
+                "how_to_spot": guide.how_to_spot,
+                "key_idea": guide.key_idea,
+            }
+            for guide in topic_guides
+        ],
         "questions": [
             {
                 "id": str(question.id),

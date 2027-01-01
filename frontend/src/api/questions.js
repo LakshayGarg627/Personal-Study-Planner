@@ -59,6 +59,17 @@ export function deleteQuestion(id) {
   });
 }
 
+export function getTopicGuides() {
+  return request("/api/topic-guides/");
+}
+
+export function saveTopicGuide(topicGuide) {
+  return request("/api/topic-guides/", {
+    method: "PUT",
+    body: JSON.stringify(topicGuide),
+  });
+}
+
 export function getAttempts(id) {
   return request(`/api/questions/${encodeURIComponent(id)}/attempts`);
 }

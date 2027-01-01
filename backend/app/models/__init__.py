@@ -6,6 +6,7 @@ from app.models.planner import (
 )
 from app.models.planner_task import PlannerTask
 from app.models.question import Question, QuestionAttempt
+from app.models.topic_guide import TopicGuide
 from app.models.user import User
 
 __all__ = [
@@ -16,5 +17,6 @@ __all__ = [
     "PlannerTask",
     "Question",
     "QuestionAttempt",
+    "TopicGuide",
     "User",
 ]
