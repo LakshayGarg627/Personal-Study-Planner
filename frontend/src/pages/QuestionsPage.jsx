@@ -37,6 +37,10 @@ function sortQuestionsByDifficulty(items) {
   });
 }
 
+function formatOptionLabel(value) {
+  return value.replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
 export default function QuestionsPage() {
   const [questions, setQuestions] = useState([]);
   const [form, setForm] = useState(blank);
@@ -62,6 +66,7 @@ export default function QuestionsPage() {
     status_filter: "",
   });
   const [detail, setDetail] = useState(null);
+  const [notesQuestion, setNotesQuestion] = useState(null);
   const [attempts, setAttempts] = useState([]);
   const [attemptForm, setAttemptForm] = useState({
     outcome: "solved",
@@ -447,6 +452,11 @@ export default function QuestionsPage() {
                                   Skipped
                                 </span>
                               )}
+                              {q.status === "to review" && (
+                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+                                  To Review
+                                </span>
+                              )}
                             </div>
                             <div className="text-xs text-slate-500">
                               {q.platform || "No platform"}
@@ -472,6 +482,12 @@ export default function QuestionsPage() {
                             </select>
                           </td>
                           <td className="p-4">
+                            <button
+                              onClick={() => setNotesQuestion(q)}
+                              className="mr-2 rounded-lg bg-sky-600 px-3 py-2 font-semibold text-white hover:bg-sky-700"
+                            >
+                              Notes
+                            </button>
                             <button
                               onClick={() => openEdit(q)}
                               className="mr-2 rounded-lg bg-amber-500 px-3 py-2 font-semibold text-white hover:bg-amber-600"
@@ -730,7 +746,9 @@ export default function QuestionsPage() {
                     >
                       <option value="">Choose</option>
                       {["easy", "medium", "hard"].map((x) => (
-                        <option key={x}>{x}</option>
+                        <option key={x} value={x}>
+                          {formatOptionLabel(x)}
+                        </option>
                       ))}
                     </select>
                   ) : (
@@ -754,7 +772,9 @@ export default function QuestionsPage() {
                   onChange={(e) => setForm({ ...form, status: e.target.value })}
                 >
                   {statuses.map((x) => (
-                    <option key={x}>{x}</option>
+                    <option key={x} value={x}>
+                      {formatOptionLabel(x)}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -880,6 +900,63 @@ export default function QuestionsPage() {
                 Save attempt
               </button>
             </form>
+          </section>
+        </div>
+      )}
+      {notesQuestion && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4"
+          onMouseDown={(event) =>
+            event.target === event.currentTarget && setNotesQuestion(null)
+          }
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="question-notes-title"
+            className="max-h-[90vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="question-notes-title" className="text-xl font-bold">
+                  Question notes
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {notesQuestion.title}
+                  {notesQuestion.topic ? ` · ${notesQuestion.topic}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close notes"
+                onClick={() => setNotesQuestion(null)}
+                className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              {notesQuestion.notes?.trim() ? (
+                <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+                  {notesQuestion.notes}
+                </p>
+              ) : (
+                <p className="text-sm text-slate-500">
+                  No notes have been added for this question.
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setNotesQuestion(null)}
+                className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+              >
+                Close
+              </button>
+            </div>
           </section>
         </div>
       )}
