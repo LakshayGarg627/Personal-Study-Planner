@@ -420,14 +420,16 @@ export default function QuestionsPage() {
                               checked={
                                 selectionMode
                                   ? selected.includes(q.id)
-                                  : q.status === "done"
+                                  : q.status === "done" ||
+                                    q.status === "to review"
                               }
                               onChange={() =>
                                 selectionMode
                                   ? toggle(q.id)
                                   : updateQuestion(q.id, {
                                       status:
-                                        q.status === "done"
+                                        q.status === "done" ||
+                                        q.status === "to review"
                                           ? "pending"
                                           : "done",
                                     }).then(load)
