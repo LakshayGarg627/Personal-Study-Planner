@@ -757,6 +757,12 @@ export default function QuestionsPage() {
                     <input
                       required={name === "title"}
                       type={name === "url" ? "url" : "text"}
+                      list={
+                        name === "topic" ? "existing-question-topics" : undefined
+                      }
+                      placeholder={
+                        name === "topic" ? "Type or choose a topic" : undefined
+                      }
                       className={inputClass + " mt-1"}
                       value={form[name]}
                       onChange={(e) =>
@@ -766,6 +772,11 @@ export default function QuestionsPage() {
                   )}
                 </label>
               ))}
+              <datalist id="existing-question-topics">
+                {topics.map((topic) => (
+                  <option key={topic} value={topic} />
+                ))}
+              </datalist>
               <label className="text-sm font-medium text-slate-700">
                 Status
                 <select
