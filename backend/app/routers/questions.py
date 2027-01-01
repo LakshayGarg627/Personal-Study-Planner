@@ -148,6 +148,20 @@ def list_scheduled_reviews(
     }
 
 
+@router.get("/attempts/all", response_model=list[AttemptOut])
+def list_all_attempts(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    return (
+        db.query(QuestionAttempt)
+        .join(Question, Question.id == QuestionAttempt.question_id)
+        .filter(Question.user_id == user.id)
+        .order_by(QuestionAttempt.attempted_at.desc())
+        .all()
+    )
+
+
 @router.post(
     "/reviews/{question_id}/complete",
     response_model=QuestionOut,

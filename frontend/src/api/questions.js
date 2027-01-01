@@ -74,6 +74,10 @@ export function getAttempts(id) {
   return request(`/api/questions/${encodeURIComponent(id)}/attempts`);
 }
 
+export function getAllAttempts() {
+  return request("/api/questions/attempts/all");
+}
+
 export function addAttempt(id, attempt) {
   return request(`/api/questions/${encodeURIComponent(id)}/attempts`, {
     method: "POST",

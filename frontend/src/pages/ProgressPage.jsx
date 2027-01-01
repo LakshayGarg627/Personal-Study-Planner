@@ -18,7 +18,7 @@ import {
   YAxis,
 } from "recharts";
 import { getPlannerBlocks, getWeeklyTasks } from "../api/planner";
-import { getAttempts, getQuestions, getReviewQueue } from "../api/questions";
+import { getAllAttempts, getQuestions, getReviewQueue } from "../api/questions";
 
 const STATUS_COLORS = {
   done: "#10b981",
@@ -46,6 +46,24 @@ function getWeekStarts(count, weekStartDay) {
     week.setDate(week.getDate() - (count - index - 1) * 7);
     return week;
   });
+}
+
+async function mapWithConcurrency(items, limit, mapper) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+
+  async function runWorker() {
+    while (nextIndex < items.length) {
+      const index = nextIndex;
+      nextIndex += 1;
+      results[index] = await mapper(items[index], index);
+    }
+  }
+
+  const workerCount = Math.min(limit, items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+
+  return results;
 }
 
 function getReviewCounts(reviews) {
@@ -118,40 +136,35 @@ export default function ProgressPage() {
       try {
         const weekStarts = getWeekStarts(rangeWeeks, settings.week_start_day);
 
-        const [questionList, reviewQueue, taskWeeks, blockWeeks] =
-          await Promise.all([
-            getQuestions(),
-            getReviewQueue(),
-            Promise.all(
-              weekStarts.map((week) => getWeeklyTasks(dateKey(week))),
-            ),
-            Promise.all(
-              weekStarts.map((week) =>
-                getPlannerBlocks(`${dateKey(week)}T00:00:00Z`),
-              ),
-            ),
-          ]);
+        const [questionList, reviewQueue, attemptList] = await Promise.all([
+          getQuestions(),
+          getReviewQueue(),
+          getAllAttempts(),
+        ]);
 
-        const attemptLists = await Promise.all(
-          questionList.map((question) => getAttempts(question.id)),
+        const weekData = await mapWithConcurrency(weekStarts, 3, (week) =>
+          Promise.all([
+            getWeeklyTasks(dateKey(week)),
+            getPlannerBlocks(`${dateKey(week)}T00:00:00Z`),
+          ]),
         );
 
         if (cancelled) return;
 
         setQuestions(questionList);
-        setAttempts(attemptLists.flat());
+        setAttempts(attemptList);
         setReviews(reviewQueue.questions);
         setCompletedReviewsToday(reviewQueue.completed_today);
         setWeeklyTasks(
           weekStarts.map((week, index) => ({
             week,
-            tasks: taskWeeks[index],
+            tasks: weekData[index][0],
           })),
         );
         setWeeklyBlocks(
           weekStarts.map((week, index) => ({
             week,
-            blocks: blockWeeks[index],
+            blocks: weekData[index][1],
           })),
         );
         setError("");
